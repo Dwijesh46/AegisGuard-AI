@@ -50,6 +50,7 @@ def init_db():
 
         """)
 
+        conn.execute("CREATE INDEX IF NOT EXISTS audit_session_id ON audit_logs(session_id, id)")
         conn.commit()
 
 

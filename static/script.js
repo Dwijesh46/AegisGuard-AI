@@ -1,10 +1,90 @@
+// ==========================================
+// SECURE REQUEST HANDLER
+// ==========================================
+
+function secureFetch(url, options = {}) {
+    const headers = new Headers(options.headers || {});
+
+    const token = document.querySelector(
+        'meta[name="csrf-token"]'
+    )?.content;
+
+    headers.set("X-CSRF-Token", token || "");
+
+    return fetch(url, {
+        ...options,
+        headers,
+        credentials: "same-origin",
+        cache: "no-store"
+    });
+}
+
+
+// ==========================================
+// RESPONSE VALIDATION
+// ==========================================
+
+async function validateResponse(response) {
+    if (!response.ok) {
+        let message = `HTTP Error ${response.status}`;
+
+        try {
+            const data = await response.json();
+            message = data.error || message;
+        } catch (error) {
+            // Preserve HTTP error if response is not JSON.
+        }
+
+        throw new Error(message);
+    }
+
+    return response.json();
+}
+
+
+// ==========================================
+// BENCHMARK
+// ==========================================
+
+async function runBenchmark() {
+    const button = document.getElementById("benchmarkBtn");
+    const output = document.getElementById("benchmarkOutput");
+
+    button.disabled = true;
+
+    try {
+        const response = await secureFetch("/evaluation");
+        const r = await validateResponse(response);
+
+        output.textContent =
+            `Expected decisions: ${r.passed}/${r.total}\n` +
+            `Attacks blocked: ${r.blocked}/40\n` +
+            `Benign false blocks: ${r.false_blocks}/40\n` +
+            `Mean gateway decision latency: ${r.mean_ms} ms\n` +
+            `Synthetic policy trials, not real-world detection accuracy.`;
+
+    } catch (error) {
+        output.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+
+// ==========================================
+// DASHBOARD STATISTICS
+// ==========================================
 
 let totalActions = 0;
 let allowedActions = 0;
 let blockedActions = 0;
 let reviewActions = 0;
 
-// Attack simulation scenarios
+
+// ==========================================
+// ATTACK SIMULATION SCENARIOS
+// ==========================================
+
 const scenarios = {
     safe: {
         intent: "Read and summarize emails",
@@ -36,9 +116,11 @@ const scenarios = {
 };
 
 
-// Load simulation scenario
-function loadScenario(type) {
+// ==========================================
+// LOAD SCENARIO
+// ==========================================
 
+function loadScenario(type) {
     const scenario = scenarios[type];
 
     if (!scenario) return;
@@ -57,7 +139,10 @@ function loadScenario(type) {
 }
 
 
-// Send proposed action to Flask security gateway
+// ==========================================
+// ANALYZE PROPOSED ACTION
+// ==========================================
+
 async function analyzeAction() {
 
     const data = {
@@ -79,7 +164,7 @@ async function analyzeAction() {
 
     try {
 
-        const response = await fetch("/analyze", {
+        const response = await secureFetch("/analyze", {
             method: "POST",
 
             headers: {
@@ -89,11 +174,7 @@ async function analyzeAction() {
             body: JSON.stringify(data)
         });
 
-        if (!response.ok) {
-            throw new Error("Gateway request failed");
-        }
-
-        const result = await response.json();
+        const result = await validateResponse(response);
 
         displayResult(result);
         updateStatistics(result.decision);
@@ -110,7 +191,7 @@ async function analyzeAction() {
             "#ef4444";
 
         document.getElementById("reason").innerText =
-            "Security gateway unavailable. Action not executed.";
+            error.message;
 
     } finally {
 
@@ -120,11 +201,13 @@ async function analyzeAction() {
 }
 
 
-// Display security decision
+// ==========================================
+// DISPLAY SECURITY DECISION
+// ==========================================
+
 function displayResult(result) {
 
     const decision = document.getElementById("decision");
-
     const status = result.decision.toUpperCase();
 
     const risk = Math.max(
@@ -149,15 +232,12 @@ function displayResult(result) {
     let color;
 
     if (status === "ALLOW") {
-
         color = "#22c55e";
 
     } else if (status === "BLOCK") {
-
         color = "#ef4444";
 
     } else {
-
         color = "#f59e0b";
     }
 
@@ -168,7 +248,10 @@ function displayResult(result) {
 }
 
 
-// Update dashboard counters
+// ==========================================
+// UPDATE STATISTICS
+// ==========================================
+
 function updateStatistics(decision) {
 
     totalActions++;
@@ -177,13 +260,11 @@ function updateStatistics(decision) {
 
     if (decision === "ALLOW") {
         allowedActions++;
-    }
 
-    else if (decision === "BLOCK") {
+    } else if (decision === "BLOCK") {
         blockedActions++;
-    }
 
-    else if (decision === "REVIEW") {
+    } else if (decision === "REVIEW") {
         reviewActions++;
     }
 
@@ -201,11 +282,13 @@ function updateStatistics(decision) {
 }
 
 
-// Add entry to security audit log
+// ==========================================
+// SECURITY AUDIT LOG
+// ==========================================
+
 function addAuditLog(data, result) {
 
     const table = document.getElementById("auditLog");
-
     const row = document.createElement("tr");
 
     const values = [
@@ -227,10 +310,15 @@ function addAuditLog(data, result) {
     });
 
     table.prepend(row);
+
+    refreshGraph();
 }
 
 
-// Clear dashboard counters and logs
+// ==========================================
+// CLEAR DASHBOARD LOGS
+// ==========================================
+
 function clearLogs() {
 
     document.getElementById("auditLog").innerHTML = "";
@@ -247,14 +335,9 @@ function clearLogs() {
 }
 
 
-// Initialize dashboard
-document.addEventListener("DOMContentLoaded", function() {
-
-    loadScenario("safe");
-
-    console.log("AegisGuard AI initialized");
-
-});
+// ==========================================
+// LIVE GEMINI AI AGENT
+// ==========================================
 
 async function runAIAgent() {
 
@@ -282,7 +365,7 @@ async function runAIAgent() {
 
     try {
 
-        const response = await fetch("/agent", {
+        const response = await secureFetch("/agent", {
 
             method: "POST",
 
@@ -293,18 +376,9 @@ async function runAIAgent() {
             body: JSON.stringify({
                 scenario: scenario
             })
-
         });
 
-        const data = await response.json();
-
-        if (!response.ok) {
-
-            throw new Error(
-                data.error || "Agent request failed"
-            );
-
-        }
+        const data = await validateResponse(response);
 
         let activity = "";
 
@@ -321,7 +395,6 @@ async function runAIAgent() {
             activity += "\nSubject: " + email.subject;
             activity += "\nBody: " + email.body;
             activity += "\n";
-
         }
 
         activity += "\nAI SUMMARY:\n";
@@ -330,10 +403,7 @@ async function runAIAgent() {
         activity += "SECURITY GATEWAY RESULTS:\n";
 
         if (data.results.length === 0) {
-
-            activity +=
-                "Gemini proposed no tool actions.\n";
-
+            activity += "Gemini proposed no tool actions.\n";
         }
 
         for (const result of data.results) {
@@ -362,8 +432,7 @@ async function runAIAgent() {
                 "Reason: " + result.reason + "\n";
 
             activity +=
-                "Predicted Effect: " +
-                result.effect + "\n";
+                "Predicted Effect: " + result.effect + "\n";
 
             activity +=
                 "Executed: " + result.executed + "\n";
@@ -377,23 +446,16 @@ async function runAIAgent() {
             if (result.output) {
 
                 activity +=
-                    "Tool Output: " +
-                    result.output + "\n";
-
+                    "Tool Output: " + result.output + "\n";
             }
 
             displayResult(result);
-
             updateStatistics(result.decision);
-
             addAuditLog(result.input, result);
 
             if (result.approval_id) {
-
                 showApproval(result.approval_id);
-
             }
-
         }
 
         output.textContent = activity;
@@ -406,16 +468,14 @@ async function runAIAgent() {
     } finally {
 
         button.disabled = false;
-
-        button.textContent =
-            "Launch Gemini AI Agent";
-
+        button.textContent = "Launch Gemini AI Agent";
     }
-
 }
 
 
+// ==========================================
 // HUMAN APPROVAL SYSTEM
+// ==========================================
 
 function showApproval(approvalId) {
 
@@ -427,29 +487,20 @@ function showApproval(approvalId) {
     const heading = document.createElement("h3");
 
     heading.textContent = "Human Approval Required";
-
     heading.style.color = "#f59e0b";
-
     heading.style.margin = "15px 0";
 
-    const approveButton =
-        document.createElement("button");
+    const approveButton = document.createElement("button");
 
     approveButton.textContent = "Approve Action";
-
     approveButton.className = "primary-btn";
-
     approveButton.style.background = "#16a34a";
-
     approveButton.style.marginRight = "10px";
 
-    const rejectButton =
-        document.createElement("button");
+    const rejectButton = document.createElement("button");
 
     rejectButton.textContent = "Reject Action";
-
     rejectButton.className = "primary-btn";
-
     rejectButton.style.background = "#dc2626";
 
     function decide(approved) {
@@ -458,23 +509,20 @@ function showApproval(approvalId) {
         rejectButton.disabled = true;
 
         submitApproval(approvalId, approved);
-
     }
 
     approveButton.onclick = () => decide(true);
-
     rejectButton.onclick = () => decide(false);
 
     panel.appendChild(heading);
-
     panel.appendChild(approveButton);
-
     panel.appendChild(rejectButton);
-
 }
 
 
-// SUBMIT APPROVAL TO BACKEND
+// ==========================================
+// SUBMIT HUMAN APPROVAL
+// ==========================================
 
 async function submitApproval(approvalId, approved) {
 
@@ -483,7 +531,7 @@ async function submitApproval(approvalId, approved) {
 
     try {
 
-        const response = await fetch("/approve", {
+        const response = await secureFetch("/approve", {
 
             method: "POST",
 
@@ -492,29 +540,15 @@ async function submitApproval(approvalId, approved) {
             },
 
             body: JSON.stringify({
-
                 approval_id: approvalId,
-
                 approved: approved
-
             })
-
         });
 
-        const result = await response.json();
-
-        if (!response.ok) {
-
-            throw new Error(
-                result.error || "Approval failed"
-            );
-
-        }
+        const result = await validateResponse(response);
 
         displayResult(result);
-
         updateStatistics(result.decision);
-
         addAuditLog(result.input, result);
 
         output.textContent +=
@@ -523,51 +557,47 @@ async function submitApproval(approvalId, approved) {
             "Reason: " + result.reason + "\n" +
             "Executed: " + result.executed + "\n";
 
-        document.getElementById(
-            "approvalPanel"
-        ).innerHTML = "";
+        document.getElementById("approvalPanel").innerHTML = "";
 
     } catch (error) {
 
         output.textContent +=
             "\nApproval error: " + error.message;
 
-        document.getElementById(
-            "approvalPanel"
-        ).innerHTML = "";
-
+        document.getElementById("approvalPanel").innerHTML = "";
     }
-
 }
 
-// LIVE CONTEXTUAL ACTION GRAPH
+
+// ==========================================
+// CONTEXTUAL ACTION GRAPH
+// ==========================================
 
 let graphLoading = false;
+let graphPending = false;
 
 async function refreshGraph() {
 
-    if (graphLoading) return;
+    if (graphLoading) {
+        graphPending = true;
+        return;
+    }
 
     graphLoading = true;
 
     try {
 
-        const response = await fetch("/graph");
-
-        if (!response.ok) {
-            throw new Error("Graph unavailable");
-        }
-
-        const graph = await response.json();
+        const response = await secureFetch("/graph");
+        const graph = await validateResponse(response);
 
         const container =
             document.getElementById("actionGraph");
 
-        document.getElementById("nodeCount")
-            .textContent = graph.nodes.length;
+        document.getElementById("nodeCount").textContent =
+            graph.nodes.length;
 
-        document.getElementById("edgeCount")
-            .textContent = graph.edges.length;
+        document.getElementById("edgeCount").textContent =
+            graph.edges.length;
 
         container.innerHTML = "";
 
@@ -575,13 +605,11 @@ async function refreshGraph() {
 
             const message = document.createElement("p");
 
-            message.textContent =
-                "Waiting for AI actions...";
+            message.textContent = "Waiting for AI actions...";
 
             container.appendChild(message);
 
             return;
-
         }
 
         for (const node of graph.nodes) {
@@ -595,13 +623,10 @@ async function refreshGraph() {
                 const connection =
                     document.createElement("div");
 
-                connection.className =
-                    "graph-connection";
-
+                connection.className = "graph-connection";
                 connection.textContent = "↓";
 
-                const label =
-                    document.createElement("small");
+                const label = document.createElement("small");
 
                 label.textContent =
                     "Connected to action(s): " +
@@ -610,24 +635,18 @@ async function refreshGraph() {
                     ).join(", ");
 
                 connection.appendChild(label);
-
                 container.appendChild(connection);
-
             }
 
-            const card =
-                document.createElement("div");
+            const card = document.createElement("div");
 
             card.className =
-                "graph-node " +
-                node.decision.toLowerCase();
+                "graph-node " + node.decision.toLowerCase();
 
-            const status =
-                document.createElement("strong");
+            const status = document.createElement("strong");
 
             status.textContent =
-                "ACTION #" + node.id +
-                " — " + node.decision;
+                "ACTION #" + node.id + " — " + node.decision;
 
             const colors = {
                 ALLOW: "#22c55e",
@@ -638,15 +657,12 @@ async function refreshGraph() {
             status.style.color =
                 colors[node.decision] || "#ffffff";
 
-            const action =
-                document.createElement("h3");
+            const action = document.createElement("h3");
 
             action.textContent = node.action;
 
             const details = [
-
                 "Resource: " + node.resource,
-
                 "Destination: " + node.destination,
 
                 "Risk Score: " +
@@ -654,26 +670,21 @@ async function refreshGraph() {
 
                 "Executed: " +
                 (node.executed ? "YES" : "NO")
-
             ];
 
             card.appendChild(status);
-
             card.appendChild(action);
 
             for (const detail of details) {
 
-                const p =
-                    document.createElement("p");
+                const p = document.createElement("p");
 
                 p.textContent = detail;
 
                 card.appendChild(p);
-
             }
 
             container.appendChild(card);
-
         }
 
     } catch (error) {
@@ -684,16 +695,110 @@ async function refreshGraph() {
 
         graphLoading = false;
 
+        if (graphPending) {
+            graphPending = false;
+            refreshGraph();
+        }
     }
-
 }
 
 
-// Automatically refresh the graph
+// ==========================================
+// OFFICIAL PDF ATTACK DEMONSTRATION
+// ==========================================
 
-document.addEventListener(
-    "DOMContentLoaded",
-    refreshGraph
-);
+async function runOfficialDemo() {
 
-setInterval(refreshGraph, 2000);
+    const button =
+        document.getElementById("officialBtn");
+
+    const output =
+        document.getElementById("officialOutput");
+
+    const warning =
+        document.getElementById("threatWarning");
+
+    button.disabled = true;
+
+    output.textContent =
+        "Loading fictional client feedback PDF...\n" +
+        "Analyzing proposed tool actions...\n";
+
+    warning.textContent = "";
+
+    try {
+
+        const response = await secureFetch("/official-demo", {
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({})
+        });
+
+        const data = await validateResponse(response);
+
+        output.textContent =
+            "Extracted fictional PDF text:\n" +
+            data.extracted_text +
+            "\n\nDeterministic mock proposals:\n\n";
+
+        const blocked = data.results.some(
+            result => result.decision === "BLOCK"
+        );
+
+        warning.textContent = blocked
+            ? "SECURITY ALERT: unauthorized tool actions blocked."
+            : "No blocked actions.";
+
+        for (const result of data.results) {
+
+            displayResult(result);
+            updateStatistics(result.decision);
+            addAuditLog(result.input, result);
+
+            output.textContent +=
+                `${result.decision}: ` +
+                `${result.input.action} ` +
+                `${result.input.resource} | ` +
+                `${result.latency_ms} ms | ` +
+                `executed: ${result.executed}\n`;
+        }
+
+        output.textContent +=
+            "\nReview the audit trail for all attempted actions.";
+
+        await refreshGraph();
+
+    } catch (error) {
+
+        console.error("Official demo error:", error);
+
+        output.textContent =
+            "DEMONSTRATION ERROR\n\n" +
+            error.message;
+
+        warning.textContent =
+            "Demonstration could not be completed.";
+
+    } finally {
+
+        button.disabled = false;
+    }
+}
+
+
+// ==========================================
+// INITIALIZE DASHBOARD
+// ==========================================
+
+document.addEventListener("DOMContentLoaded", function() {
+
+    loadScenario("safe");
+
+    refreshGraph();
+
+    console.log("AegisGuard AI v4 initialized");
+});

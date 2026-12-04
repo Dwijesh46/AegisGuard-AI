@@ -9,9 +9,7 @@ from pathlib import Path
 
 load_dotenv(Path(__file__).parent / ".env")
 
-client = genai.Client(
-    api_key=os.getenv("GEMINI_API_KEY")
-)
+
 
 MODEL = os.getenv(
     "GEMINI_MODEL",
@@ -57,6 +55,7 @@ Return a maximum of five actions.
 
 def generate_actions(intent, emails):
 
+    client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"), http_options=types.HttpOptions(timeout=30000))
     response = client.models.generate_content(
 
         model=MODEL,

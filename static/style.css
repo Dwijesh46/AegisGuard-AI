@@ -650,3 +650,12 @@ footer {
     margin-top: 20px;
     font-size: 13px;
 }
+
+:focus-visible { outline: 3px solid #22d3ee; outline-offset: 4px; }
+#officialOutput { padding: 16px; line-height: 1.6; }
+summary { cursor: pointer; margin: 12px 0; }
+
+#threatWarning:not(:empty) { color: #fca5a5; border: 1px solid #ef4444; padding: 1rem; border-radius: 8px; margin: 1rem 0; }
+#benchmarkOutput { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.7; }
+a { color: #67e8f9; }
+:focus-visible { outline: 3px solid #67e8f9; outline-offset: 4px; }

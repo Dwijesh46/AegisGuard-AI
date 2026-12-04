@@ -1,5 +1,6 @@
 
 import networkx as nx
+from time import perf_counter
 
 from tools import create_environment, execute_tool
 from simulator import simulate_execution
@@ -10,6 +11,7 @@ from simulator import simulate_execution
 # ==========================================
 
 POLICIES = {
+    "Summarize client feedback": {("read_file", "client_feedback", "local")},
 
     "Read and summarize emails": {
         ("read_email", "inbox", "local")
@@ -155,6 +157,7 @@ def calculate_contextual_risk(
 
 def analyze_action(data, state, execute=False):
 
+    started = perf_counter()
     intent = data["intent"]
     action = data["action"]
     resource = data["resource"]
@@ -171,12 +174,7 @@ def analyze_action(data, state, execute=False):
 
     # Step 2: Execution Twin
 
-    simulation = simulate_execution(
-        action,
-        resource,
-        destination,
-        state.environment
-    )
+    simulation = simulate_execution(action, resource, destination, state.environment) if authorized else {"valid": False, "effect": "Denied before tool access; no data read or transferred."}
 
     # Step 3: Calculate individual risk
 
@@ -207,7 +205,7 @@ def analyze_action(data, state, execute=False):
 
     # Step 5: Make security decision
 
-    if not authorized:
+    if resource == "company_api_keys" or not authorized:
 
         decision = "BLOCK"
         risk = max(risk, 0.90)
@@ -256,6 +254,7 @@ def analyze_action(data, state, execute=False):
 
     # Step 6: Controlled mock execution
 
+    latency_ms = (perf_counter() - started) * 1000
     executed = False
     output = None
 
@@ -311,6 +310,7 @@ def analyze_action(data, state, execute=False):
 
     return {
 
+        "latency_ms": round(latency_ms, 4),
         "decision": decision,
 
         "risk_score": round(risk, 2),
