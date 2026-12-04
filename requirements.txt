@@ -1,0 +1,4 @@
+flask
+networkx
+google-genai
+python-dotenv

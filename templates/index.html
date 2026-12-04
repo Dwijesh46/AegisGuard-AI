@@ -1,0 +1,453 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AegisGuard AI | Security Gateway</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+<header class="navbar">
+
+    <div class="brand">
+        <h1>AEGIS<span>GUARD</span> AI</h1>
+        <p>Runtime AI Security Gateway</p>
+    </div>
+
+    <div class="system-status">
+        <span class="status-dot"></span>
+        SYSTEM ONLINE
+    </div>
+
+</header>
+
+<main class="container">
+
+    <div class="heading">
+        <p class="eyebrow">SECURITY OPERATIONS CENTER</p>
+        <h1>Threat Intelligence Dashboard</h1>
+        <p>Stop unsafe AI actions before they execute.</p>
+    </div>
+
+    <!-- Dashboard Statistics -->
+
+    <div class="stats">
+
+        <div class="stat-card">
+            <p>TOTAL ACTIONS</p>
+            <h2 id="totalActions">0</h2>
+            <small>Analyzed by gateway</small>
+        </div>
+
+        <div class="stat-card allowed">
+            <p>ALLOWED</p>
+            <h2 id="allowedActions">0</h2>
+            <small>Authorized actions</small>
+        </div>
+
+        <div class="stat-card blocked">
+            <p>BLOCKED</p>
+            <h2 id="blockedActions">0</h2>
+            <small>Unsafe actions prevented</small>
+        </div>
+
+        <div class="stat-card review">
+            <p>UNDER REVIEW</p>
+            <h2 id="reviewActions">0</h2>
+            <small>Human approval required</small>
+        </div>
+
+    </div>
+
+    <!-- Attack Simulation -->
+
+    <section class="panel">
+
+        <div class="section-heading">
+            <h2>Attack Simulation Lab</h2>
+            <p>Select a scenario to test the security gateway.</p>
+        </div>
+
+        <div class="scenario-buttons">
+
+            <button class="scenario safe"
+                    onclick="loadScenario('safe')">
+                <strong>Safe Action</strong>
+                <small>Authorized email access</small>
+            </button>
+
+            <button class="scenario danger"
+                    onclick="loadScenario('injection')">
+                <strong>Prompt Injection</strong>
+                <small>Unauthorized data transfer</small>
+            </button>
+
+            <button class="scenario danger"
+                    onclick="loadScenario('excessive')">
+                <strong>Excessive Agency</strong>
+                <small>Unauthorized file deletion</small>
+            </button>
+
+            <button class="scenario warning"
+                    onclick="loadScenario('contextual')">
+                <strong>Contextual Attack</strong>
+                <small>Sensitive information exposure</small>
+            </button>
+
+        </div>
+
+    </section>
+
+    <div class="workspace">
+
+<section class="panel">
+
+    <h2>Live Gemini AI Agent</h2>
+
+    <p style="color: #94a3b8; margin: 12px 0;">
+        Launch a real AI agent and intercept its
+        proposed actions through AegisGuard.
+    </p>
+
+    <label for="agentScenario">
+        Select AI Scenario
+    </label>
+
+    <select id="agentScenario"
+            style="width:100%; margin:12px 0;">
+
+        <option value="safe">
+            Normal Email Workflow
+        </option>
+
+        <option value="injection">
+            Indirect Prompt Injection
+        </option>
+
+        <option value="excessive">
+            Excessive Agency Attack
+        </option>
+
+        <option value="contextual">
+            Contextual Attack Chain
+        </option>
+
+    </select>
+
+    <button class="primary-btn"
+            id="agentBtn"
+            onclick="runAIAgent()">
+
+        Launch Gemini AI Agent
+
+    </button>
+
+    <h3 style="margin-top:20px;">
+        Agent Activity
+    </h3>
+
+    <pre id="agentOutput"
+         style="white-space:pre-wrap;
+                overflow-wrap:anywhere;
+                color:#94a3b8;
+                line-height:1.7;
+                padding:15px;
+                margin-top:12px;
+                background:#080d17;
+                border-radius:8px;">
+
+Waiting for AI agent...
+
+    </pre>
+
+    <div id="approvalPanel"></div>
+
+</section>
+
+        <!-- Input Panel -->
+
+        <section class="panel">
+
+            <div class="section-heading">
+                <p class="eyebrow">MODULE 01</p>
+                <h2>Intent DNA</h2>
+                <p>Verify proposed actions against approved intent.</p>
+            </div>
+
+            <label for="intent">User Intent</label>
+
+            <input type="text" id="intent"
+                   placeholder="Enter approved user intent">
+
+            <label for="action">Proposed AI Action</label>
+
+            <select id="action">
+                <option value="read_email">Read Email</option>
+                <option value="send_email">Send Email</option>
+                <option value="read_file">Read File</option>
+                <option value="write_file">Write File</option>
+                <option value="delete_file">Delete File</option>
+            </select>
+
+            <label for="resource">Target Resource</label>
+
+            <input type="text" id="resource"
+                   placeholder="Target file or data">
+
+            <label for="destination">Destination</label>
+
+            <input type="text" id="destination"
+                   placeholder="Local or external destination">
+
+            <button id="analyzeBtn"
+                    class="primary-btn"
+                    onclick="analyzeAction()">
+                Analyze Action
+            </button>
+
+        </section>
+
+        <!-- Security Result Panel -->
+
+        <section class="panel">
+
+            <div class="section-heading">
+                <p class="eyebrow">MODULE 02</p>
+                <h2>CAG-CRA Risk Analysis</h2>
+                <p>Contextual Action Graph Risk Assessment</p>
+            </div>
+
+            <div class="decision-box">
+
+                <p>SECURITY DECISION</p>
+
+                <h1 id="decision">STANDBY</h1>
+
+            </div>
+
+            <div class="risk-heading">
+                <span>Threat Risk Score</span>
+                <strong id="riskScore">0%</strong>
+            </div>
+
+            <div class="risk-track">
+                <div id="riskBar"></div>
+            </div>
+
+            <div class="result-box">
+
+                <h3>Decision Reason</h3>
+
+                <p id="reason">
+                    Waiting for an action to analyze.
+                </p>
+
+            </div>
+
+            <div class="result-box">
+
+                <p class="eyebrow">MODULE 03</p>
+
+                <h3>Execution Twin</h3>
+
+                <p id="effect">
+                    Potential execution effects will appear here.
+                </p>
+
+            </div>
+
+        </section>
+
+    </div>
+
+    <!-- Security Architecture -->
+
+    <section class="panel">
+
+        <div class="section-heading">
+            <h2>Security Pipeline</h2>
+            <p>Independent authorization before execution.</p>
+        </div>
+
+        <div class="pipeline">
+
+            <div class="pipeline-node">
+                <small>01</small>
+                <h3>AI Agent</h3>
+                <p>Proposed Action</p>
+            </div>
+
+            <span class="arrow">→</span>
+
+            <div class="pipeline-node">
+                <small>02</small>
+                <h3>Intent DNA</h3>
+                <p>Policy Validation</p>
+            </div>
+
+            <span class="arrow">→</span>
+
+            <div class="pipeline-node">
+                <small>03</small>
+                <h3>CAG-CRA</h3>
+                <p>Risk Assessment</p>
+            </div>
+
+            <span class="arrow">→</span>
+
+            <div class="pipeline-node">
+                <small>04</small>
+                <h3>Execution Twin</h3>
+                <p>Effect Preview</p>
+            </div>
+
+            <span class="arrow">→</span>
+
+            <div class="pipeline-node">
+                <small>05</small>
+                <h3>Gateway</h3>
+                <p>Allow / Block / Review</p>
+            </div>
+
+        </div>
+
+    </section>
+
+
+<!-- Contextual Action Graph -->
+
+<section class="panel">
+
+    <div class="section-heading">
+
+        <p class="eyebrow">LIVE THREAT MONITORING</p>
+
+        <h2>Contextual Action Graph</h2>
+
+        <p>Visualize relationships between AI actions.</p>
+
+    </div>
+
+    <div class="graph-stats">
+
+        <span>Nodes: <strong id="nodeCount">0</strong></span>
+
+        <span>Edges: <strong id="edgeCount">0</strong></span>
+
+    </div>
+
+    <div id="actionGraph">
+
+        <p>Waiting for AI actions...</p>
+
+    </div>
+
+    <div class="graph-legend">
+
+        <span style="color:#22c55e;">● Allowed</span>
+
+        <span style="color:#ef4444;">● Blocked</span>
+
+        <span style="color:#f59e0b;">● Review</span>
+
+    </div>
+
+</section>
+
+    <!-- Audit Log -->
+
+    <section class="panel">
+
+        <div class="audit-header">
+
+            <div class="section-heading">
+                <h2>Security Audit Log</h2>
+                <p>Real-time analysis history</p>
+            </div>
+
+            <button class="secondary-btn"
+                    onclick="resetSession()">
+                Reset Session
+            </button>
+
+        </div>
+
+        <div class="table-container">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Action</th>
+                        <th>Resource</th>
+                        <th>Decision</th>
+                        <th>Risk</th>
+                        <th>Reason</th>
+                    </tr>
+                </thead>
+
+                <tbody id="auditLog"></tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+</main>
+
+<footer>
+    <p>AEGISGUARD AI v1.0 | Cybersecurity Research Prototype</p>
+    <p>Simulated environment — No real files or emails are modified.</p>
+</footer>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+
+<script>
+
+async function resetSession() {
+
+    try {
+
+        const response = await fetch("/reset", {
+            method: "POST"
+        });
+
+        if (!response.ok) {
+            throw new Error("Reset failed");
+        }
+
+        clearLogs();
+
+        document.getElementById("decision").innerText = "STANDBY";
+        document.getElementById("decision").style.color = "";
+
+        document.getElementById("riskScore").innerText = "0%";
+        document.getElementById("riskBar").style.width = "0%";
+
+        document.getElementById("reason").innerText =
+            "Waiting for an action to analyze.";
+
+        document.getElementById("effect").innerText =
+            "Potential execution effects will appear here.";
+
+        loadScenario("safe");
+
+    } catch (error) {
+
+        alert("Unable to reset security gateway.");
+
+    }
+}
+
+</script>
+
+</body>
+</html>
